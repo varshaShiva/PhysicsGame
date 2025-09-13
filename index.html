@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Physics Adventure</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: url('https://slidechef.net/wp-content/uploads/2022/09/Physics-Background.jpg') no-repeat center center fixed;
+            background-size: cover;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            color: #fff;
+        }
+        #game-container {
+            background-color: rgba(0, 0, 0, 0.7);
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            padding: 20px;
+            text-align: center;
+            width: 80%;
+            height: 80%;
+            position: relative;
+        }
+        #character {
+            width: 50px;
+            height: 50px;
+            background-color: #ff6347;
+            border-radius: 50%;
+            position: absolute;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            transition: all 0.2s ease;
+        }
+        #question-box {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: #fff;
+            padding: 10px;
+            border-radius: 5px;
+            box-shadow: 0 0 5px rgba(0,0,0,0.1);
+            display: none;
+            color: #000;
+        }
+        .btn {
+            background-color: #007bff;
+            border: none;
+            border-radius: 5px;
+            color: #fff;
+            cursor: pointer;
+            padding: 10px;
+            margin: 5px;
+            width: 100px;
+        }
+        #score, #goal {
+            position: absolute;
+            top: 10px;
+            font-size: 18px;
+            font-weight: bold;
+        }
+        #score {
+            left: 10px;
+        }
+        #goal {
+            right: 10px;
+        }
+        #difficulty-selection {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+        }
+        #difficulty-selection button {
+            padding: 15px 30px;
+            margin: 10px;
+            font-size: 18px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <div id="difficulty-selection">
+        <h1>Select Difficulty Level</h1>
+        <button onclick="startGame('easy')">Easy</button>
+        <button onclick="startGame('medium')">Medium</button>
+        <button onclick="startGame('hard')">Hard</button>
+    </div>
+    <div id="game-container" style="display: none;">
+        <div id="character"></div>
+        <div id="question-box">
+            <div id="question"></div>
+            <button class="btn" onclick="answer('A')">A</button>
+            <button class="btn" onclick="answer('B')">B</button>
+            <button class="btn" onclick="answer('C')">C</button>
+            <button class="btn" onclick="answer('D')">D</button>
+        </div>
+        <div id="score">Score: 0</div>
+        <div id="goal">Goal: 50 points</div>
+    </div>
+
+    <script>
+        const questions = [
+            {
+                question: "What is the SI unit of force?",
+                options: {
+                    A: "Newton",
+                    B: "Joule",
+                    C: "Watt",
+                    D: "Pascal"
+                },
+                correct: "A"
+            },
+            {
+                question: "What is the acceleration due to gravity on Earth?",
+                options: {
+                    A: "9.8 m/s²",
+                    B: "8.9 m/s²",
+                    C: "10.1 m/s²",
+                    D: "9.0 m/s²"
+                },
+                correct: "A"
+            },
+            {
+                question: "Which law states that for every action, there is an equal and opposite reaction?",
+                options: {
+                    A: "Newton's First Law",
+                    B: "Newton's Second Law",
+                    C: "Newton's Third Law",
+                    D: "Law of Conservation of Energy"
+                },
+                correct: "C"
+            },
+            {
+                question: "What is the formula for kinetic energy?",
+                options: {
+                    A: "mv²",
+                    B: "1/2 mv²",
+                    C: "1/2 mv",
+                    D: "mv"
+                },
+                correct: "B"
+            }
+        ];
+
+        let currentQuestionIndex = 0;
+        let score = 0;
+        const goal = 50;
+        const character = document.getElementById('character');
+        const questionBox = document.getElementById('question-box');
+        let characterInterval;
+        let moveInterval = 500; // Default speed for "hard" difficulty
+
+        function startGame(difficulty) {
+            document.getElementById('difficulty-selection').style.display = 'none';
+            document.getElementById('game-container').style.display = 'block';
+            switch (difficulty) {
+                case 'easy':
+                    moveInterval = 1500; // Slower speed
+                    break;
+                case 'medium':
+                    moveInterval = 1000; // Moderate speed
+                    break;
+                case 'hard':
+                    moveInterval = 500; // Faster speed (default)
+                    break;
+                default:
+                    moveInterval = 500; // Ensure default to "hard" if something goes wrong
+            }
+            startCharacterMovement();
+        }
+
+        function loadQuestion() {
+            const questionElement = document.getElementById('question');
+            const question = questions[currentQuestionIndex];
+            questionElement.innerHTML = `
+                <p>${question.question}</p>
+                <p>A: ${question.options.A}</p>
+                <p>B: ${question.options.B}</p>
+                <p>C: ${question.options.C}</p>
+                <p>D: ${question.options.D}</p>
+            `;
+            questionBox.style.display = 'block';
+            clearInterval(characterInterval); // Stop character movement while answering question
+        }
+
+        function answer(option) {
+            const question = questions[currentQuestionIndex];
+            if (option === question.correct) {
+                score += 10;
+                alert("Correct! +10 points");
+            } else {
+                alert("Incorrect! The correct answer was " + question.correct);
+            }
+
+            currentQuestionIndex = (currentQuestionIndex + 1) % questions.length;
+            updateScore();
+            questionBox.style.display = 'none';
+
+            if (score >= goal) {
+                alert("Congratulations! You've reached the goal with a score of " + score);
+                resetGame();
+            } else {
+                startCharacterMovement();
+            }
+        }
+
+        function updateScore() {
+            document.getElementById('score').innerText = "Score: " + score;
+        }
+
+        function moveCharacter() {
+            const containerWidth = document.getElementById('game-container').offsetWidth - 50;
+            const containerHeight = document.getElementById('game-container').offsetHeight - 50;
+            const newLeft = Math.random() * containerWidth;
+            const newTop = Math.random() * containerHeight;
+            character.style.left = newLeft + 'px';
+            character.style.top = newTop + 'px';
+        }
+
+        function startCharacterMovement() {
+            characterInterval = setInterval(moveCharacter, moveInterval); // Move character based on selected difficulty
+        }
+
+        function resetGame() {
+            currentQuestionIndex = 0;
+            score = 0;
+            updateScore();
+            startCharacterMovement();
+        }
+
+        character.addEventListener('click', loadQuestion);
+    </script>
+</body>
+</html>
